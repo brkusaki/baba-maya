@@ -1,0 +1,17 @@
+{
+  "name": "baba-maya",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Babá eletrônica PWA + APK (Capacitor)",
+  "scripts": {
+    "build:www": "node scripts/build-www.js",
+    "sync": "npm run build:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

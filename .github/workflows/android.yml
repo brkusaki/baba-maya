@@ -1,0 +1,82 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.BABA_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Mantém a mesma chave de assinatura entre builds (sem ela o Android recusa atualizar o app)
+      - name: Chave de assinatura (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: baba-maya-debug-keystore
+
+      - name: Chave própria (se configurada nos Secrets)
+        env:
+          KS_B64: ${{ secrets.BABA_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.BABA_KEYSTORE_PASSWORD }}
+        if: env.HAS_KEYSTORE == 'true'
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/baba.jks"
+          echo "BABA_KEYSTORE=$RUNNER_TEMP/baba.jks" >> "$GITHUB_ENV"
+          echo "BABA_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+
+      - name: Preparar app web
+        run: |
+          npm ci
+          npm run build:www
+          npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace \
+            -PversionCode=${{ github.run_number }} \
+            -PversionName=1.1.${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/baba-maya.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baba-maya-apk
+          path: baba-maya.apk
+
+      - name: Publicar na página de Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="apk-${{ github.run_number }}"
+          gh release create "$TAG" baba-maya.apk \
+            --title "Babá Maya ${{ github.run_number }}" \
+            --notes "APK gerado automaticamente do commit ${GITHUB_SHA::7}. Baixe o baba-maya.apk e abra no celular." \
+            --latest
+          # guarda só os 3 últimos
+          gh release list --limit 50 --json tagName --jq '.[].tagName' | grep '^apk-' | tail -n +4 | \
+            xargs -r -I{} gh release delete {} --yes --cleanup-tag

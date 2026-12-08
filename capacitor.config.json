@@ -1,0 +1,14 @@
+{
+  "appId": "com.brkusaki.babamaya",
+  "appName": "Babá Maya",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "backgroundColor": "#0f1220",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
+  }
+}

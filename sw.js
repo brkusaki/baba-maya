@@ -1,8 +1,8 @@
 // Service worker: deixa o app instalável e abre mesmo sem internet
 // (a conexão entre os aparelhos ainda precisa de internet pra se encontrarem).
-const CACHE = 'baba-maya-v1';
+const CACHE = 'baba-maya-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './lib/peerjs.min.js', './lib/qrcode.js',
-  './icons/icon-192.png', './icons/icon-512.png'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
